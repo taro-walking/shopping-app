@@ -1,78 +1,32 @@
-// ▼ 保存するキャッシュ（一時記憶データ）の名前とバージョンを定義します
-const CACHE_NAME = 'shopping-app-10stores-v1';
+const CACHE_NAME = "shopping-app-v1.1"; // キャッシュ名をv1.1に更新してiPhoneに最新版を読み込ませる
+const ASSETS = [ // オフライン用に保存するファイル一覧
+  "./", // ルートパス
+  "./index.html", // アプリ本体HTML
+  "./manifest.json", // PWA設定ファイル
+  "./icon.png" // アプリアイコン画像
+]; // ASSETS配列の終了
 
-// ▼ オフラインでも動作させるためにスマホ内に保存しておくファイル一覧を開始します
-const URLS_TO_CACHE = [
-  // ▼ アプリのルート（基準）パスを指定します
-  './',
-  // ▼ メイン画面のHTMLファイルを指定します
-  './index.html',
-  // ▼ PWA設定のJSONファイルを指定します
-  './manifest.json',
-  // ▼ ホーム画面用のアプリアイコン画像を指定します
-  './icon.png'
-// ▼ キャッシュ対象ファイル一覧の配列を閉じます
-];
+self.addEventListener("install", (event) => { // Service Workerインストール時の処理
+  event.waitUntil( // キャッシュ保存が完了するまで待機
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)) // 指定ファイルをすべてキャッシュに保存
+  ); // waitUntil終了
+  self.skipWaiting(); // 新しいバージョンを待機せず即座に有効化
+}); // installイベント終了
 
-// ▼ アプリの初回インストール時に実行されるイベント処理を開始します
-self.addEventListener('install', (event) => {
-  // ▼ キャッシュの保存処理が完了するまでインストール完了を待機させます
-  event.waitUntil(
-    // ▼ 指定した名前のキャッシュ領域を開きます
-    caches.open(CACHE_NAME)
-      // ▼ キャッシュ領域が開けたら中の処理を実行します
-      .then((cache) => {
-        // ▼ 定義したファイル一覧をすべてキャッシュ内に保存します
-        return cache.addAll(URLS_TO_CACHE);
-      // ▼ キャッシュ保存のthen処理を閉じます
-      })
-  // ▼ waitUntil処理を閉じます
-  );
-// ▼ installイベントリスナーを閉じます
-});
+self.addEventListener("activate", (event) => { // 新しいService Workerが有効化された時の処理
+  event.waitUntil( // 古いキャッシュの削除が完了するまで待機
+    caches.keys().then((keys) => // 保存されている全キャッシュ名を取得
+      Promise.all( // 複数削除を並列実行
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)) // v1.1以外の古いキャッシュを削除
+      ) // Promise.all終了
+    ) // then終了
+  ); // waitUntil終了
+  self.clients.claim(); // 開いている全画面に即座に新しい制御を適用
+}); // activateイベント終了
 
-// ▼ アプリが有効化（アップデート等）された時に実行されるイベント処理を開始します
-self.addEventListener('activate', (event) => {
-  // ▼ 古いキャッシュの削除が終わるまで有効化処理を待機させます
-  event.waitUntil(
-    // ▼ 保存されているすべてのキャッシュ名の一覧を取得します
-    caches.keys().then((cacheNames) => {
-      // ▼ すべてのキャッシュ削除処理が完了するのを待ちます
-      return Promise.all(
-        // ▼ キャッシュ名を1つずつ取り出して順番にチェックします
-        cacheNames.map((cacheName) => {
-          // ▼ 現在の最新バージョン名と一致しない古いキャッシュかどうか判定します
-          if (cacheName !== CACHE_NAME) {
-            // ▼ 古いバージョンのキャッシュデータを削除して容量を空けます
-            return caches.delete(cacheName);
-          // ▼ if文の判定ブロックを閉じます
-          }
-        // ▼ map関数を閉じます
-        })
-      // ▼ Promise.allを閉じます
-      );
-    // ▼ caches.keys().thenを閉じます
-    })
-  // ▼ waitUntil処理を閉じます
-  );
-// ▼ activateイベントリスナーを閉じます
-});
-
-// ▼ アプリがファイルやデータを読み込もうとした時に実行される通信処理を開始します
-self.addEventListener('fetch', (event) => {
-  // ▼ ブラウザの標準通信に割り込んで独自の応答を返します
-  event.respondWith(
-    // ▼ リクエストされたファイルがスマホ内のキャッシュにあるか探します
-    caches.match(event.request)
-      // ▼ 検索結果（response）を受け取って次の処理へ進みます
-      .then((response) => {
-        // ▼ キャッシュ内にデータが見つかればそれを即座に返し、無ければネットから取得します
-        return response || fetch(event.request);
-      // ▼ caches.match().thenを閉じます
-      })
-  // ▼ respondWith処理を閉じます
-  );
-// ▼ fetchイベントリスナーを閉じます
-});
-
-// ===== 以上で sw.js のコードはすべて終了です（この行が最終行です） =====
+self.addEventListener("fetch", (event) => { // 通信発生時の処理（オフライン対応）
+  event.respondWith( // キャッシュまたはネットワークから応答を返す
+    caches.match(event.request).then((cached) => cached || fetch(event.request)) // キャッシュにあれば即表示、なければネット取得
+  ); // respondWith終了
+}); // fetchイベント終了
+// --- sw.js（v1.1）の終端 ---
