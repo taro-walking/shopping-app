@@ -1,5 +1,5 @@
-// ▼ 保存するキャッシュ（一時記憶データ）の名前とバージョンを定義します
-const CACHE_NAME = 'shopping-app-10stores-v1';
+// ▼ 保存するキャッシュ（一時記憶データ）の名前とバージョンを定義します（v1.1へ更新）
+const CACHE_NAME = 'shopping-app-8stores-v1.1';
 
 // ▼ オフラインでも動作させるためにスマホ内に保存しておくファイル一覧を開始します
 const URLS_TO_CACHE = [
@@ -16,6 +16,8 @@ const URLS_TO_CACHE = [
 
 // ▼ アプリの初回インストール時に実行されるイベント処理を開始します
 self.addEventListener('install', (event) => {
+  // ▼ 新しいバージョンを待機させず即座に有効化準備へ進めます
+  self.skipWaiting();
   // ▼ キャッシュの保存処理が完了するまでインストール完了を待機させます
   event.waitUntil(
     // ▼ 指定した名前のキャッシュ領域を開きます
@@ -52,7 +54,7 @@ self.addEventListener('activate', (event) => {
       // ▼ Promise.allを閉じます
       );
     // ▼ caches.keys().thenを閉じます
-    })
+    }).then(() => self.clients.claim()) // ▼ 開いている全画面を即座に最新バージョン制御へ切り替えます
   // ▼ waitUntil処理を閉じます
   );
 // ▼ activateイベントリスナーを閉じます
@@ -75,4 +77,4 @@ self.addEventListener('fetch', (event) => {
 // ▼ fetchイベントリスナーを閉じます
 });
 
-// ===== 以上で sw.js のコードはすべて終了です（この行が最終行です） =====
+// ===== 以上で sw.js（v1.1）のコードはすべて終了です（この行が最終行です） =====
