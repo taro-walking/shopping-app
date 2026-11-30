@@ -1,513 +1,494 @@
-<!DOCTYPE html> <!-- HTML5文書であることを宣言 -->
-<html lang="ja"> <!-- 日本語のページであることを指定 -->
-<head> <!-- ページの設定情報をまとめる領域の開始 -->
-  <meta charset="UTF-8"> <!-- 文字化けを防ぐためUTF-8を指定 -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"> <!-- スマホ画面幅に合わせ、ピンチズームを防止 -->
-  <title>買い物メモ (v1.1)</title> <!-- ブラウザタブやホーム画面用のタイトル -->
-  <link rel="manifest" href="manifest.json"> <!-- PWA設定ファイル(manifest.json)を読み込む -->
-  <link rel="apple-touch-icon" href="icon.png"> <!-- iPhoneのホーム画面に追加した際のアイコン画像を指定 -->
-  <meta name="apple-mobile-web-app-capable" content="yes"> <!-- SafariのURLバーを隠してアプリ風に表示する設定 -->
-  <meta name="apple-mobile-web-app-status-bar-style" content="default"> <!-- iPhone上部ステータスバーの色設定 -->
-  <style> /* 画面のデザイン（CSS）の開始 */
-    * { box-sizing: border-box; margin: 0; padding: 0; } /* 全要素の余白をリセットし幅計算を統一 */
-    body { /* 画面全体の基本スタイル */
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; /* iPhoneで見やすい標準フォントを指定 */
-      background-color: #f4f6f8; /* 背景色を薄いグレーに設定 */
-      color: #333; /* 基本の文字色を濃いグレーに設定 */
-      padding-bottom: 85px; /* 下部固定バーにリストが隠れないよう下余白を確保 */
-    } /* bodyスタイル終了 */
-    header { /* 画面上部のヘッダー領域 */
-      background-color: #1976d2; /* ヘッダー背景色を青に設定 */
-      color: #fff; /* ヘッダー文字色を白に設定 */
-      padding: 10px 14px; /* 上下10px・左右14pxの内側余白を設定 */
-      display: flex; /* タイトルと設定ボタンを横並びにする */
-      justify-content: space-between; /* 両端に配置 */
-      align-items: center; /* 上下中央揃え */
-      position: sticky; /* スクロールしても上部に固定 */
-      top: 0; /* 画面最上部に配置 */
-      z-index: 100; /* 他の要素より手前に表示 */
-    } /* headerスタイル終了 */
-    header h1 { /* アプリタイトル文字のスタイル */
-      font-size: 18px; /* タイトルの基本文字サイズ */
-      font-weight: bold; /* 太字に設定 */
-    } /* h1スタイル終了 */
-    header h1 small { /* バージョン番号の小さい文字スタイル（修正②） */
-      font-size: 12px; /* タイトルより小さい文字サイズに設定 */
-      font-weight: normal; /* 通常の太さに設定 */
-      margin-left: 4px; /* タイトルとの間に少し余白を空ける */
-      opacity: 0.9; /* わずかに透けさせて控えめに表示 */
-    } /* smallスタイル終了 */
-    .settings-btn { /* 店舗名設定ボタンのスタイル */
-      background: rgba(255, 255, 255, 0.2); /* 半透明の白背景 */
-      color: #fff; /* 文字色は白 */
-      border: 1px solid #fff; /* 白い枠線 */
-      border-radius: 6px; /* 角を少し丸くする */
-      padding: 5px 10px; /* ボタン内の余白 */
-      font-size: 13px; /* 文字サイズ */
-      cursor: pointer; /* タップ可能であることを示す */
-    } /* settings-btnスタイル終了 */
-    .tab-area { /* タブ切り替えエリア全体 */
-      background: #fff; /* 背景色を白に設定 */
-      padding: 8px; /* 内側余白 */
-      border-bottom: 1px solid #ddd; /* 下に境界線を引く */
-    } /* tab-areaスタイル終了 */
-    .all-tab-btn { /* 「全体リスト一覧表」タブのボタン */
-      width: 100%; /* 横幅いっぱいに広げる */
-      padding: 10px; /* 内側余白 */
-      margin-bottom: 6px; /* 下の店舗タブとの間隔 */
-      font-size: 15px; /* 文字サイズ */
-      font-weight: bold; /* 太字 */
-      border: 2px solid #1976d2; /* 青い枠線 */
-      border-radius: 6px; /* 角丸 */
-      background: #fff; /* 未選択時は白背景 */
-      color: #1976d2; /* 未選択時は青文字 */
-      cursor: pointer; /* タップ可能 */
-    } /* all-tab-btnスタイル終了 */
-    .all-tab-btn.active { /* 全体リストが選択されている時の見た目 */
-      background: #1976d2; /* 青背景 */
-      color: #fff; /* 白文字 */
-    } /* all-tab-btn.activeスタイル終了 */
-    .store-tabs { /* 8店舗分のタブを並べるグリッド（修正③：4列×2段） */
-      display: grid; /* グリッドレイアウトを使用 */
-      grid-template-columns: repeat(4, 1fr); /* 4列均等配置（8店舗が2段で綺麗に収まる） */
-      gap: 4px; /* ボタン同士の隙間 */
-    } /* store-tabsスタイル終了 */
-    .store-tab-btn { /* 各店舗タブボタンのスタイル */
-      padding: 7px 2px; /* 上下7px・左右2pxの余白 */
-      font-size: 12px; /* 長い店名も収まる文字サイズ */
-      border: 1px solid #ccc; /* 薄いグレーの枠線 */
-      border-radius: 4px; /* 少し角丸 */
-      background: #f9f9f9; /* 薄い背景色 */
-      color: #333; /* 文字色 */
-      white-space: nowrap; /* 文字を折り返さない */
-      overflow: hidden; /* はみ出た文字を隠す */
-      text-overflow: ellipsis; /* はみ出た場合は「…」で省略表示 */
-      cursor: pointer; /* タップ可能 */
-    } /* store-tab-btnスタイル終了 */
-    .store-tab-btn.active { /* 店舗タブ選択時のスタイル */
-      background: #ff9800; /* オレンジ背景で目立たせる */
-      color: #fff; /* 白文字 */
-      border-color: #e65100; /* 濃いオレンジ枠線 */
-      font-weight: bold; /* 太字 */
-    } /* store-tab-btn.activeスタイル終了 */
-    .container { /* メインのリスト表示エリア */
-      padding: 10px; /* 外周の余白 */
-    } /* containerスタイル終了 */
-    .section-title { /* エリア見出しのスタイル */
-      font-size: 13px; /* 小さめの見出し文字 */
-      font-weight: bold; /* 太字 */
-      color: #555; /* グレー文字 */
-      margin: 8px 0 6px; /* 上下の余白 */
-    } /* section-titleスタイル終了 */
-    .item-row { /* 商品1行分のカードデザイン（通常時） */
-      display: flex; /* 横並び配置 */
-      justify-content: space-between; /* 左右に振り分け */
-      align-items: center; /* 上下中央揃え */
-      background: #fff; /* 白背景 */
-      border: 1px solid #ddd; /* 枠線 */
-      border-radius: 6px; /* 角丸 */
-      padding: 10px 12px; /* 内側余白 */
-      margin-bottom: 6px; /* 行間の余白 */
-    } /* item-rowスタイル終了 */
-    .item-row.planned { /* 「今回の買い物予定」に入った商品の強調スタイル */
-      background: #fff9c4; /* クリーム色背景 */
-      border: 1.5px solid #fbc02d; /* 黄色の強調枠線 */
-    } /* item-row.plannedスタイル終了 */
-    .item-info { /* 商品名と店舗バッジをまとめる左側領域 */
-      display: flex; /* 横並び */
-      align-items: center; /* 上下中央揃え */
-      flex-wrap: wrap; /* 画面幅が狭い時は折り返し許可 */
-      gap: 8px; /* 商品名と店舗バッジの間隔 */
-      flex: 1; /* ボタン以外の残り幅をすべて使う */
-      padding-right: 8px; /* 右側ボタンとの余白 */
-    } /* item-infoスタイル終了 */
-    .item-name { /* 各店舗リスト内の商品名文字サイズ */
-      font-size: 16px; /* 標準の見やすいサイズ */
-      font-weight: 500; /* やや太字 */
-      word-break: break-all; /* 長い単語も枠内で折り返す */
-    } /* item-nameスタイル終了 */
-    .all-list-name { /* 全体リスト一覧表の商品名文字サイズ（修正④：買い物中の見やすさ重視で拡大） */
-      font-size: 20px; /* 大きくハッキリ見えるサイズに設定 */
-      font-weight: bold; /* 太字で視認性を最大化 */
-      color: #111; /* 濃い黒でコントラストを高める */
-      line-height: 1.3; /* 行間を少し広げて読みやすくする */
-    } /* all-list-nameスタイル終了 */
- .store-badge { /* 全体リストに表示する購入予定店舗名バッジ */
-      background: #e3f2fd; /* 薄い青背景 */
-      color: #0d47a1; /* 濃い青文字 */
-      border: 1px solid #90caf9; /* 青系の枠線 */
-      border-radius: 4px; /* 角丸 */
-      padding: 3px 7px; /* バッジ内の余白 */
-      font-size: 12px; /* バッジ文字サイズ */
-      font-weight: bold; /* 太字 */
-      white-space: nowrap; /* 店舗名が途中で改行されないように固定 */
-    } /* store-badgeスタイル終了 */
-    .btn-group { /* 各行の右側ボタン群 */
-      display: flex; /* 横並び */
-      gap: 6px; /* ボタン同士の間隔 */
-      align-items: center; /* 上下中央揃え */
-    } /* btn-groupスタイル終了 */
-    .btn-plan { /* 「＋ 予定」ボタンのスタイル */
-      background: #ff9800; /* オレンジ背景 */
-      color: #fff; /* 白文字 */
-      border: none; /* 枠線なし */
-      border-radius: 5px; /* 角丸 */
-      padding: 8px 12px; /* タップしやすい余白 */
-      font-size: 14px; /* 文字サイズ */
-      font-weight: bold; /* 太字 */
-      cursor: pointer; /* タップ可能 */
-      white-space: nowrap; /* 文字折り返し防止 */
-    } /* btn-planスタイル終了 */
-    .btn-done { /* 「✔ 購入済」ボタンのスタイル */
-      background: #2e7d32; /* 緑背景 */
-      color: #fff; /* 白文字 */
-      border: none; /* 枠線なし */
-      border-radius: 5px; /* 角丸 */
-      padding: 9px 12px; /* 片手で押しやすい大きめ余白 */
-      font-size: 14px; /* 文字サイズ */
-      font-weight: bold; /* 太字 */
-      cursor: pointer; /* タップ可能 */
-      white-space: nowrap; /* 文字折り返し防止 */
-    } /* btn-doneスタイル終了 */
-    .btn-del { /* 個別完全削除「✕」ボタンのスタイル */
-      background: #eeeeee; /* 薄いグレー背景 */
-      color: #666; /* グレー文字 */
-      border: 1px solid #ccc; /* 枠線 */
-      border-radius: 5px; /* 角丸 */
-      padding: 8px 10px; /* 余白 */
-      font-size: 13px; /* 文字サイズ */
-      cursor: pointer; /* タップ可能 */
-    } /* btn-delスタイル終了 */
-    .divider { /* 上側エリア（通常）と下側エリア（予定）の区切り線 */
-      border: none; /* デフォルト線を消す */
-      border-top: 2px dashed #bbb; /* 破線の区切り線 */
-      margin: 14px 0; /* 上下の余白 */
-    } /* dividerスタイル終了 */
-    .empty-msg { /* リストが空の時の案内メッセージ */
-      text-align: center; /* 中央寄せ */
-      color: #888; /* 薄いグレー文字 */
-      font-size: 14px; /* 文字サイズ */
-      padding: 20px 10px; /* 上下左右の余白 */
-    } /* empty-msgスタイル終了 */
-    .bottom-bar { /* 画面下部に固定する入力バー */
-      position: fixed; /* 画面下に固定 */
-      bottom: 0; /* 最下部に配置 */
-      left: 0; /* 左端から */
-      width: 100%; /* 横幅いっぱい */
-      background: #fff; /* 白背景 */
-      border-top: 1px solid #ccc; /* 上に境界線 */
-      padding: 8px 10px; /* 内側余白 */
-      display: flex; /* 横並び配置 */
-      gap: 6px; /* 要素間の隙間 */
-      z-index: 100; /* 最前面に表示 */
-      box-shadow: 0 -2px 6px rgba(0,0,0,0.08); /* 上方向に薄い影をつける */
-    } /* bottom-barスタイル終了 */
-    .bottom-bar select { /* 店舗選択プルダウンのスタイル */
-      padding: 10px 4px; /* 内側余白 */
-      font-size: 14px; /* 文字サイズ */
-      border: 1px solid #bbb; /* 枠線 */
-      border-radius: 6px; /* 角丸 */
-      background: #f9f9f9; /* 背景色 */
-      max-width: 105px; /* 横幅が広がりすぎないよう制限 */
-    } /* selectスタイル終了 */
-    .bottom-bar input { /* 商品名入力欄のスタイル */
-      flex: 1; /* 残りの横幅いっぱいに広げる */
-      padding: 10px; /* 内側余白 */
-      font-size: 16px; /* iPhoneで入力時に自動ズームされない16px以上を指定 */
-      border: 1px solid #bbb; /* 枠線 */
-      border-radius: 6px; /* 角丸 */
-      min-width: 0; /* flexレイアウトでの縮小崩れ防止 */
-    } /* inputスタイル終了 */
-    .bottom-bar button { /* 追加ボタンのスタイル */
-      background: #1976d2; /* 青背景 */
-      color: #fff; /* 白文字 */
-      border: none; /* 枠線なし */
-      border-radius: 6px; /* 角丸 */
-      padding: 10px 14px; /* 余白 */
-      font-size: 15px; /* 文字サイズ */
-      font-weight: bold; /* 太字 */
-      cursor: pointer; /* タップ可能 */
-      white-space: nowrap; /* 文字折り返し防止 */
-    } /* buttonスタイル終了 */
-    .modal-overlay { /* 店舗名設定モーダルの背景幕 */
-      display: none; /* 初期状態は非表示 */
-      position: fixed; /* 画面全体を覆う */
-      top: 0; left: 0; width: 100%; height: 100%; /* 画面全領域 */
-      background: rgba(0, 0, 0, 0.5); /* 半透明の黒背景 */
-      z-index: 200; /* 最前面に表示 */
-      justify-content: center; /* 横中央 */
-      align-items: center; /* 縦中央 */
-    } /* modal-overlayスタイル終了 */
-    .modal-box { /* モーダル内の白いダイアログ枠 */
-      background: #fff; /* 白背景 */
-      width: 90%; /* スマホ幅の90% */
-      max-width: 400px; /* 最大幅400px */
-      border-radius: 10px; /* 角丸 */
-      padding: 16px; /* 内側余白 */
-      max-height: 85vh; /* 画面高さの85%以内に収める */
-      overflow-y: auto; /* 縦に溢れたらスクロール可能にする */
-    } /* modal-boxスタイル終了 */
-    .modal-box h2 { /* モーダル見出し */
-      font-size: 17px; /* 文字サイズ */
-      margin-bottom: 12px; /* 下余白 */
-      color: #1976d2; /* 青文字 */
-    } /* modal-box h2スタイル終了 */
-    .modal-row { /* 店舗名編集の各行 */
-      display: flex; /* 横並び */
-      align-items: center; /* 上下中央揃え */
-      margin-bottom: 8px; /* 行間 */
-      gap: 8px; /* ラベルと入力欄の隙間 */
-    } /* modal-rowスタイル終了 */
-    .modal-row label { /* 「店舗1」などのラベル */
-      width: 55px; /* 固定幅で揃える */
-      font-size: 13px; /* 文字サイズ */
-      font-weight: bold; /* 太字 */
-    } /* modal-row labelスタイル終了 */
-    .modal-row input { /* 店舗名入力ボックス */
-      flex: 1; /* 残り幅いっぱい */
-      padding: 8px; /* 内側余白 */
-      font-size: 15px; /* 文字サイズ */
-      border: 1px solid #ccc; /* 枠線 */
-      border-radius: 5px; /* 角丸 */
-    } /* modal-row inputスタイル終了 */
-    .modal-actions { /* モーダル下部のボタン配置 */
-      display: flex; /* 横並び */
-      justify-content: flex-end; /* 右寄せ */
-      gap: 8px; /* ボタン間隔 */
-      margin-top: 14px; /* 上余白 */
-    } /* modal-actionsスタイル終了 */
-    .btn-cancel { background: #ccc; color: #333; border: none; padding: 9px 14px; border-radius: 6px; font-weight: bold; } /* キャンセルボタン */
-    .btn-save { background: #1976d2; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-weight: bold; } /* 保存ボタン */
-  </style> <!-- CSSスタイル定義の終了 -->
-</head> <!-- head領域の終了 -->
-<body> <!-- 画面に表示されるHTML本体の開始 -->
-  <header> <!-- 上部ヘッダー領域 -->
-    <h1>買い物メモ <small>(v1.1)</small></h1> <!-- アプリタイトルと小さい文字のバージョン番号（修正①②） -->
-    <button class="settings-btn" onclick="openModal()">店舗名設定</button> <!-- 店舗名編集モーダルを開くボタン -->
-  </header> <!-- ヘッダー終了 -->
-  <div class="tab-area"> <!-- タブ切り替えエリア -->
-    <button id="allTabBtn" class="all-tab-btn active" onclick="selectTab('all')">全体リスト一覧表</button> <!-- 全体リスト表示ボタン -->
-    <div id="storeTabs" class="store-tabs"></div> <!-- 8店舗分のタブボタンをJSで自動生成する領域 -->
-  </div> <!-- タブ切り替えエリア終了 -->
-  <div id="mainContainer" class="container"></div> <!-- 商品リスト本体をJSで描画するメイン領域 -->
-  <div class="bottom-bar"> <!-- 画面下部固定の商品追加バー -->
-    <select id="storeSelect"></select> <!-- 追加先店舗を選ぶプルダウン（8店舗分をJSで生成） -->
-    <input type="text" id="itemInput" placeholder="商品名を入力..."> <!-- 新しい商品名を入力するテキストボックス -->
-    <button onclick="addItem()">追加</button> <!-- 商品を追加する実行ボタン -->
-  </div> <!-- 下部固定バー終了 -->
-  <div id="settingsModal" class="modal-overlay"> <!-- 店舗名設定モーダルの背景 -->
-    <div class="modal-box"> <!-- モーダルダイアログ本体 -->
-      <h2>店舗名の設定（最大8店舗）</h2> <!-- モーダルタイトル（修正③：8店舗表記） -->
-      <div id="modalInputs"></div> <!-- 8店舗分の名前入力欄をJSで生成する領域 -->
-      <div class="modal-actions"> <!-- モーダル操作ボタン領域 -->
-        <button class="btn-cancel" onclick="closeModal()">閉じる</button> <!-- 保存せず閉じるボタン -->
-        <button class="btn-save" onclick="saveStoreNames()">保存</button> <!-- 変更した店舗名を保存するボタン -->
-      </div> <!-- モーダル操作ボタン領域終了 -->
-    </div> <!-- モーダルダイアログ本体終了 -->
-  </div> <!-- モーダル背景終了 -->
- <script> // JavaScript（アプリの動作プログラム）の開始
-    const APP_VERSION = "v1.1"; // アプリの現在バージョン番号を定数で管理（修正①）
-    const STORE_COUNT = 8; // 店舗総数を8店舗に固定（修正③）
-    const STORAGE_KEY_STORES = "shopping_app_stores_v1"; // 店舗名を保存するlocalStorageのキー名
-    const STORAGE_KEY_ITEMS = "shopping_app_items_v1"; // 商品データを保存するlocalStorageのキー名
+<!-- ▼ HTML5文書であることをブラウザに宣言します -->
+<!DOCTYPE html>
+<!-- ▼ ページの言語が日本語であることを指定します -->
+<html lang="ja">
+<!-- ▼ ページの設定情報（画面には直接出ないメタ情報）を開始します -->
+<head>
+  <!-- ▼ 文字化けを防ぐため文字コードをUTF-8に設定します -->
+  <meta charset="UTF-8">
+  <!-- ▼ iPhoneの画面幅にぴったり合わせ、不要なピンチズームを防ぐ設定です -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- ▼ ブラウザのタブに表示されるタイトルです -->
+  <title>10店舗買い物メモ</title>
+  <!-- ▼ PWA設定ファイル（manifest.json）を読み込みます -->
+  <link rel="manifest" href="manifest.json">
+  <!-- ▼ PWAのホーム画面追加時の全画面表示モード（標準仕様）を設定します -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <!-- ▼ iPhoneでホーム画面から起動した時にSafariのURLバーを消す設定です -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <!-- ▼ iPhone上部のステータスバー（時計・電池）の背景スタイルを設定します -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- ▼ iPhoneのホーム画面に追加した時のアプリ名を設定します -->
+  <meta name="apple-mobile-web-app-title" content="買い物メモ">
+  <!-- ▼ iPhoneのホーム画面に表示されるアイコン画像を指定します -->
+  <link rel="apple-touch-icon" href="icon.png">
+  <!-- ▼ 画面のデザイン（CSSスタイル）の記述を開始します -->
+  <style>
+    /* ▼ すべての要素で余白計算を統一し、iPhone標準の見やすいフォントを指定します */
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; }
+    /* ▼ スマホ画面の横はみ出しを完全に防ぎ、背景色・文字色を設定します */
+    html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background: #eef2f6; color: #1e293b; }
+    /* ▼ 下部固定バーに隠れないよう本体下部に余白を確保します */
+    body { padding-bottom: 72px; }
+    /* ▼ 画面上部のヘッダーエリア（スマホ幅100%で上部固定）を設定します */
+    header { position: sticky; top: 0; z-index: 100; width: 100%; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); padding-top: env(safe-area-inset-top); }
+    /* ▼ ヘッダー最上段（アプリタイトルと店舗設定ボタンを横並び配置）です */
+    .header-top { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px 5px; max-width: 480px; margin: 0 auto; }
+    /* ▼ アプリタイトルの文字サイズと太さを設定します */
+    h1 { font-size: 15px; margin: 0; color: #ffffff; white-space: nowrap; }
+    /* ▼ 店舗名設定ボタンのデザインです */
+    .settings-btn { background: rgba(255, 255, 255, 0.16); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+    /* ▼ 最優先の「全体リスト」ボタンをタブ群の一番上に横幅いっぱいで大きく配置します */
+    .top-all-wrap { padding: 0 10px 5px; max-width: 480px; margin: 0 auto; }
+    /* ▼ 「📋 全体リスト一覧表」メイン選択ボタンのデザインです */
+    .all-list-btn { width: 100%; padding: 7px 10px; border-radius: 8px; border: 1.5px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.14); color: #ffffff; font-size: 13px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    /* ▼ 全体リストが選択中の時の鮮やかなグリーン強調デザインです */
+    .all-list-btn.active { background: #10b981; border-color: #10b981; color: #ffffff; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.45); }
+    /* ▼ 10店舗をスマホ幅にぴったり収める【5列×2段グリッド】タブ配置です */
+    .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 0 10px 8px; max-width: 480px; margin: 0 auto; }
+    /* ▼ 各店舗タブボタンの基本デザイン（スマホ幅でも絶対に枠を広げない設定）です */
+    .tab-btn { width: 100%; min-width: 0; padding: 5px 2px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1); color: #e2e8f0; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+    /* ▼ 買い物予定が入っている店舗タブを黄色枠で目立たせます */
+    .tab-btn.has-items { border-color: #fbbf24; color: #fef3c7; }
+    /* ▼ 選択中（アクティブ）の店舗タブボタンを白背景・濃紺文字でくっきり強調します */
+    .tab-btn.active { background: #ffffff; color: #1e3a8a; border-color: #ffffff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+    /* ▼ メインのリスト表示エリア（スマホ幅基準の最大480px中央配置）です */
+    main { padding: 8px 10px; max-width: 480px; margin: 0 auto; width: 100%; }
+    /* ▼ セクション見出し（「登録済み商品」「今回の買い物予定」など）のデザインです */
+    .section-title { font-size: 12px; font-weight: bold; color: #475569; margin: 4px 2px 6px; display: flex; justify-content: space-between; align-items: center; }
+    /* ▼ 今回の買い物予定セクション（下側エリア）の見出し色をオレンジ系にします */
+    .section-title.planned-header { color: #b45309; margin-top: 14px; padding-top: 10px; border-top: 2px dashed #cbd5e1; }
+    /* ▼ 商品リスト（ul要素）のデフォルトの点や余白を消します */
+    ul { list-style: none; padding: 0; margin: 0; }
+    /* ▼ 商品1行ごとのカードデザイン（スマホで一覧しやすいスリムな高さ）です */
+    li.item-row { display: flex; align-items: center; justify-content: space-between; background: #ffffff; padding: 6px 8px; border-radius: 8px; margin-bottom: 5px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); gap: 6px; }
+    /* ▼ 買い物予定にチェックされた行（下側移動後）の背景と枠線を強調します */
+    li.item-row.planned-row { background: #fffbeb; border: 1.5px solid #f59e0b; }
+    /* ▼ 商品名（左）と店舗バッジ（右）を横並びに配置するエリアです */
+    .item-info { flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+    /* ▼ 商品名の文字サイズ（左側で主役として読みやすく表示）です */
+    .item-name { font-size: 14px; font-weight: 500; line-height: 1.3; word-break: break-all; }
+    /* ▼ 全体リスト表で商品の【右側】に配置する店舗名バッジのデザインです */
+    .store-badge { flex-shrink: 0; background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 5px; white-space: nowrap; }
+    /* ▼ 操作ボタン群を横並びに配置します */
+    .btn-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    /* ▼ 「予定に入れる」チェックボタンのスリムデザインです */
+    .plan-btn { padding: 5px 8px; border-radius: 6px; border: 1.5px solid #2563eb; background: #ffffff; color: #2563eb; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+    /* ▼ 「購入完了（買った！）」ボタンのスリムデザイン（緑色）です */
+    .buy-btn { padding: 5px 9px; border-radius: 6px; border: none; background: #10b981; color: #ffffff; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+    /* ▼ 商品を台帳から完全削除する小さな×ボタンのデザインです */
+    .del-btn { padding: 5px 7px; border-radius: 6px; border: none; background: #f1f5f9; color: #94a3b8; font-size: 11px; cursor: pointer; }
+    /* ▼ リストが空の時に表示する案内メッセージのデザインです */
+    .empty-msg { text-align: center; color: #64748b; font-size: 12px; padding: 16px 10px; background: #ffffff; border-radius: 9px; line-height: 1.5; }
+    /* ▼ 画面下部に固定する新規商品登録バー（スマホ画面幅にぴったり収まる設計）です */
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #ffffff; border-top: 1px solid #cbd5e1; padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); z-index: 100; }
+    /* ▼ 下部バー内部の横並びコンテナ（最大480pxで中央揃え）です */
+    .bottom-inner { display: flex; gap: 5px; max-width: 480px; margin: 0 auto; width: 100%; }
+    /* ▼ 下部バー内の店舗選択プルダウンのデザインです */
+    .bottom-inner select { padding: 8px 4px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 12px; background: #f8fafc; width: 88px; flex-shrink: 0; }
+    /* ▼ 下部バー内の商品名テキスト入力欄のデザインです */
+    .bottom-inner input[type="text"] { flex: 1; padding: 8px 9px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 15px; min-width: 0; }
+    /* ▼ 下部バー内の「追加」ボタンのデザインです */
+    .bottom-inner button { padding: 0 12px; border-radius: 8px; border: none; background: #2563eb; color: #ffffff; font-size: 13px; font-weight: bold; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+    /* ▼ 店舗名変更用の設定モーダル（背景の暗い覆い）を設定します */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 200; align-items: center; justify-content: center; padding: 14px; }
+    /* ▼ モーダルが開いている時の表示設定です */
+    .modal-overlay.open { display: flex; }
+    /* ▼ 店舗名変更モーダルの中身の白いカードです */
+    .modal-box { background: #ffffff; width: 100%; max-width: 400px; max-height: 85vh; overflow-y: auto; border-radius: 14px; padding: 14px; }
+    /* ▼ モーダル内のタイトルデザインです */
+    .modal-box h2 { margin: 0 0 10px; font-size: 16px; }
+    /* ▼ 10店舗分の名前入力行のレイアウトです */
+    .store-edit-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    /* ▼ 店舗番号ラベルの幅を揃えます */
+    .store-edit-row span { width: 48px; font-size: 12px; color: #64748b; font-weight: bold; }
+    /* ▼ 店舗名入力テキストボックスのデザインです */
+    .store-edit-row input { flex: 1; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 14px; }
+    /* ▼ モーダル下部の保存・閉じるボタンエリアです */
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    /* ▼ モーダル閉じるボタンのデザインです */
+    .close-btn { padding: 8px 14px; border-radius: 8px; border: none; background: #e2e8f0; font-size: 13px; font-weight: bold; cursor: pointer; }
+    /* ▼ モーダル保存ボタンのデザインです */
+    .save-btn { padding: 8px 16px; border-radius: 8px; border: none; background: #2563eb; color: #ffffff; font-size: 13px; font-weight: bold; cursor: pointer; }
+  /* ▼ CSSスタイルの記述を終了します */
+  </style>
+<!-- ▼ head設定エリアを終了します -->
+</head>
+<!-- ▼ ===== 【1 / 3】ここまで（この下に【2 / 3】を貼り付けます） ===== -->
+ <!-- ▼ 画面に表示される本体コンテンツを開始します -->
+<body>
+  <!-- ▼ 上部固定ヘッダーを開始します -->
+  <header>
+    <!-- ▼ 最上段：アプリタイトルと店舗設定ボタンを横並び配置します -->
+    <div class="header-top">
+      <!-- ▼ アプリの見出しタイトルを表示します -->
+      <h1>🛒 10店舗買い物メモ</h1>
+      <!-- ▼ 10店舗の名前を変更するモーダルを開くボタンです -->
+      <button type="button" class="settings-btn" onclick="openStoreModal()">⚙️ 店舗名変更</button>
+    <!-- ▼ 最上段行を閉じます -->
+    </div>
+    <!-- ▼ タブ群の真上（最初に目に入る位置）に全体リスト選択ボタンを配置します -->
+    <div class="top-all-wrap">
+      <!-- ▼ 起動時に最初から選択されている「全体リスト一覧表」ボタンです -->
+      <button type="button" class="all-list-btn active" id="allListBtn" onclick="switchTab('all')">📋 全体リスト一覧表（0点）</button>
+    <!-- ▼ 全体リストボタン枠を閉じます -->
+    </div>
+    <!-- ▼ 下段：10店舗をスマホ幅に収める【5列×2段】タブバーです -->
+    <div class="tabs" id="tabBar"></div>
+  <!-- ▼ 上部固定ヘッダーを閉じます -->
+  </header>
 
-    let stores = []; // 8店舗の名前を保持する配列
-    let items = []; // 全商品のデータ（ID・店舗番号・商品名・予定フラグ）を保持する配列
-    let currentTab = "all"; // 現在選択中のタブ（初期値は全体リスト一覧表 'all'）
+  <!-- ▼ リスト表が表示されるメインエリアです -->
+  <main id="mainContent"></main>
 
-    function init() { // アプリ起動時に最初に実行される初期化関数
-      loadData(); // 保存済みデータをlocalStorageから読み込む
-      renderTabs(); // 8店舗分のタブボタンを画面に描画する
-      renderSelect(); // 下部固定バーの店舗選択プルダウンを描画する
-      renderMain(); // メインの商品リスト画面を描画する
-      registerSW(); // オフライン対応用Service Workerを登録する
-    } // init関数終了
+  <!-- ▼ 画面下部に固定される商品登録バーです -->
+  <div class="bottom-bar">
+    <!-- ▼ スマホ幅に収まる内部コンテナです -->
+    <div class="bottom-inner">
+      <!-- ▼ 登録先の店舗（店舗1〜10）を選ぶプルダウンです -->
+      <select id="storeSelect" aria-label="登録先店舗"></select>
+      <!-- ▼ 商品名のみを入力するテキストボックスです -->
+      <input type="text" id="itemInput" placeholder="商品名を入力">
+      <!-- ▼ リストへ商品を新規登録するボタンです -->
+      <button type="button" onclick="addItem()">追加</button>
+    <!-- ▼ 下部バー内部コンテナを閉じます -->
+    </div>
+  <!-- ▼ 下部固定バーを閉じます -->
+  </div>
 
-    function loadData() { // localStorageから店舗名と商品データを読み込む関数
-      const savedStores = localStorage.getItem(STORAGE_KEY_STORES); // 保存済み店舗名を取得
-      if (savedStores) { // 保存データが存在する場合
-        const parsed = JSON.parse(savedStores); // JSON文字列を配列に変換
-        stores = parsed.slice(0, STORE_COUNT); // 10店舗時代のデータが残っていても先頭8店舗分に調整（修正③）
-        while (stores.length < STORE_COUNT) { // 万が一8店舗に満たない場合の安全補完
-          stores.push("店舗" + (stores.length + 1)); // 不足分を「店舗X」で補う
-        } // while終了
-      } else { // 初回起動時（保存データがない場合）
-        stores = Array.from({ length: STORE_COUNT }, (_, i) => "店舗" + (i + 1)); // 「店舗1」〜「店舗8」を自動生成
-      } // if終了
+  <!-- ▼ 10店舗の名前を編集するポップアップ画面（モーダル）です -->
+  <div class="modal-overlay" id="storeModal">
+    <!-- ▼ モーダル内の白枠ボックスです -->
+    <div class="modal-box">
+      <!-- ▼ モーダルの見出しです -->
+      <h2>店舗名の変更（最大10店舗）</h2>
+      <!-- ▼ JavaScriptで10店舗分の入力欄が自動生成される場所です -->
+      <div id="storeEditList"></div>
+      <!-- ▼ キャンセルと保存ボタンの配置エリアです -->
+      <div class="modal-actions">
+        <!-- ▼ 変更せずにモーダルを閉じるボタンです -->
+        <button type="button" class="close-btn" onclick="closeStoreModal()">閉じる</button>
+        <!-- ▼ 入力した店舗名を保存して画面を更新するボタンです -->
+        <button type="button" class="save-btn" onclick="saveStoreNames()">保存する</button>
+      <!-- ▼ ボタンエリアを閉じます -->
+      </div>
+    <!-- ▼ モーダル白枠ボックスを閉じます -->
+    </div>
+  <!-- ▼ モーダル背景を閉じます -->
+  </div>
 
-      const savedItems = localStorage.getItem(STORAGE_KEY_ITEMS); // 保存済み商品データを取得
-      if (savedItems) { // 保存データが存在する場合
-        const parsedItems = JSON.parse(savedItems); // JSON文字列を配列に変換
-        items = parsedItems.filter(item => item.storeIndex < STORE_COUNT); // 店舗1〜8（インデックス0〜7）の商品のみ有効化（修正③）
-      } else { // 初回起動時
-        items = []; // 空の配列で初期化
-      } // if終了
-    } // loadData関数終了
+  <!-- ▼ アプリの動作を制御するJavaScriptプログラムを開始します -->
+  <script>
+    // ▼ ブラウザ内に店舗名データを保存するためのキー名です
+    const STORAGE_STORES_KEY = 'shopping_app_stores_v1';
+    // ▼ ブラウザ内に登録商品データを保存するためのキー名です
+    const STORAGE_ITEMS_KEY = 'shopping_app_items_v1';
+    // ▼ 初期状態の10店舗分のデフォルト名配列を作成します
+    const DEFAULT_STORES = Array.from({ length: 10 }, (_, i) => `店舗${i + 1}`);
+    // ▼ 保存済みの店舗名リストを読み込み、無ければデフォルト10店舗を使います
+    let stores = JSON.parse(localStorage.getItem(STORAGE_STORES_KEY)) || DEFAULT_STORES;
+    // ▼ 保存済みの登録商品リストを読み込み、無ければ空の配列から開始します
+    let items = JSON.parse(localStorage.getItem(STORAGE_ITEMS_KEY)) || [];
+    // ▼ 起動時は最初に「全体リスト一覧表（'all'）」が選択された状態で開きます
+    let currentTab = 'all';
 
-    function saveData() { // 現在の店舗名と商品データをlocalStorageに保存する関数
-      localStorage.setItem(STORAGE_KEY_STORES, JSON.stringify(stores)); // 店舗名配列を文字列化して保存
-      localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items)); // 商品配列を文字列化して保存
-    } // saveData関数終了
+    // ▼ 店舗名と商品データをブラウザに保存して画面を再描画する関数です
+    function saveAndRender() {
+      // ▼ 店舗名配列を文字列化してlocalStorageに保存します
+      localStorage.setItem(STORAGE_STORES_KEY, JSON.stringify(stores));
+      // ▼ 商品配列を文字列化してlocalStorageに保存します
+      localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(items));
+      // ▼ 最新のデータで画面全体を描画し直します
+      render();
+    // ▼ saveAndRender関数を閉じます
+    }
 
-    function selectTab(tabId) { // タブがタップされた時の切り替え処理関数
-      currentTab = tabId; // 選択されたタブID（'all' または 0〜7の数字）を記録
-      if (tabId !== "all") { // 個別店舗タブを選んだ場合
-        document.getElementById("storeSelect").value = tabId; // 下部入力バーの店舗プルダウンも自動で同じ店舗に合わせる
-      } // if終了
-      renderTabs(); // タブの選択状態（色）を更新
-      renderMain(); // メインエリアの表示内容を切り替え
-    } // selectTab関数終了
+    // ▼ 新しい商品を台帳に登録する関数です
+    function addItem() {
+      // ▼ 商品名入力欄の要素を取得します
+      const input = document.getElementById('itemInput');
+      // ▼ 店舗選択プルダウンの要素を取得します
+      const select = document.getElementById('storeSelect');
+      // ▼ 入力文字の前後空白を除去します
+      const name = input.value.trim();
+      // ▼ 空欄のままなら登録せずに処理を終了します
+      if (!name) return;
+      // ▼ 新しい商品オブジェクトを配列に追加します（初期状態は予定OFF＝定位置）
+      items.push({
+        // ▼ 重複しない一意のIDを発行します
+        id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+        // ▼ 登録先の店舗番号（0〜9）を数値で記録します
+        storeIndex: parseInt(select.value, 10),
+        // ▼ 商品名を記録します
+        name: name,
+        // ▼ 買い物予定フラグ（false＝定位置、true＝下側移動＆全体リスト表示）
+        planned: false
+      // ▼ 商品オブジェクトの定義を閉じます
+      });
+      // ▼ 連続入力しやすいよう入力欄を空に戻します
+      input.value = '';
+      // ▼ データを保存して画面を更新します
+      saveAndRender();
+    // ▼ addItem関数を閉じます
+    }
 
-    function renderTabs() { // 上部の「全体リスト」ボタンと8店舗タブを描画する関数
-      const allBtn = document.getElementById("allTabBtn"); // 全体リストボタン要素を取得
-      allBtn.className = "all-tab-btn" + (currentTab === "all" ? " active" : ""); // 選択中ならactiveクラスを付与
+    // ▼ 各店舗リストで「＋ 予定」ボタンを押した時の処理です（下側移動＆全体リスト表示）
+    function setPlanned(id) {
+      // ▼ 該当IDの商品を検索します
+      const target = items.find(item => item.id === id);
+      // ▼ 見つかったら予定フラグをtrue（買い物予定）に変更します
+      if (target) target.planned = true;
+      // ▼ データを保存して画面を更新します
+      saveAndRender();
+    // ▼ setPlanned関数を閉じます
+    }
 
-      const storeTabsDiv = document.getElementById("storeTabs"); // 店舗タブ格納エリアを取得
-      storeTabsDiv.innerHTML = ""; // 一旦中身を空にする
-      stores.forEach((name, idx) => { // 8店舗分を順番にループ処理
-        const btn = document.createElement("button"); // ボタン要素を新規作成
-        btn.className = "store-tab-btn" + (currentTab === idx ? " active" : ""); // 選択中店舗ならオレンジ色にする
-        btn.textContent = name; // ボタンに店舗名を表示
-        btn.onclick = () => selectTab(idx); // タップ時にその店舗タブへ切り替える処理を登録
-        storeTabsDiv.appendChild(btn); // タブエリアにボタンを追加
-      }); // forEach終了
-    } // renderTabs関数終了
+    // ▼ 店舗で「✔ 購入済」ボタンを押した時の処理です（全体リスト消去＆元店舗の定位置復帰）
+    function completePurchase(id) {
+      // ▼ 該当IDの商品を検索します
+      const target = items.find(item => item.id === id);
+      // ▼ 見つかったら予定フラグをfalse（通常定位置）に戻します
+      if (target) target.planned = false;
+      // ▼ データを保存して画面を更新します
+      saveAndRender();
+    // ▼ completePurchase関数を閉じます
+    }
 
-    function renderSelect() { // 下部固定バーの店舗選択プルダウンを描画する関数
-      const select = document.getElementById("storeSelect"); // select要素を取得
-      const currentVal = select.value; // 再描画前の選択値を記憶
-      select.innerHTML = ""; // 一旦中身を空にする
-      stores.forEach((name, idx) => { // 8店舗分をループ処理
-        const opt = document.createElement("option"); // option要素を作成
-        opt.value = idx; // 値に店舗インデックス（0〜7）を設定
-        opt.textContent = name; // 表示文字に店舗名を設定
-        select.appendChild(opt); // プルダウンに追加
-      }); // forEach終了
-      if (currentVal !== "" && Number(currentVal) < STORE_COUNT) { // 以前の選択値が有効範囲内なら
-        select.value = currentVal; // 選択状態を復元
-      } // if終了
-    } // renderSelect関数終了
+    // ▼ 商品が不要になった時に台帳から完全削除する処理です
+    function deleteItem(id) {
+      // ▼ 誤操作防止の確認ダイアログを表示します
+      if (!confirm('この商品を台帳から完全に削除しますか？')) return;
+      // ▼ 該当ID以外の商品だけを残して配列を更新します
+      items = items.filter(item => item.id !== id);
+      // ▼ データを保存して画面を更新します
+      saveAndRender();
+    // ▼ deleteItem関数を閉じます
+    }
 
-    function renderMain() { // メインの商品リスト画面を描画する関数
-      const container = document.getElementById("mainContainer"); // メイン描画領域を取得
-      container.innerHTML = ""; // 一旦中身をクリア
+    // ▼ 画面（全体リスト / 店舗1〜10タブ）を切り替える処理です
+    function switchTab(tab) {
+      // ▼ 選択されたタブを記録します
+      currentTab = tab;
+      // ▼ 個別店舗を選んだ時は下部登録バーの店舗プルダウンも自動で合わせます
+      if (typeof tab === 'number') {
+        // ▼ プルダウンの選択値を店舗番号に変更します
+        document.getElementById('storeSelect').value = tab;
+      // ▼ if文を閉じます
+      }
+      // ▼ 画面を再描画します
+      render();
+    // ▼ switchTab関数を閉じます
+    }
+// ▼ ===== 【2 / 3】ここまで（この下に最後の【3 / 3】を貼り付けます） =====
+// ▼ 画面全体を最新状態で描画する関数です
+    function render() {
+      // ▼ 最上部の「全体リスト一覧表」ボタン要素を取得します
+      const allListBtn = document.getElementById('allListBtn');
+      // ▼ 5列×2段の10店舗タブバー要素を取得します
+      const tabBar = document.getElementById('tabBar');
+      // ▼ 下部の店舗選択プルダウン要素を取得します
+      const storeSelect = document.getElementById('storeSelect');
+      // ▼ メインのリスト表示エリア要素を取得します
+      const main = document.getElementById('mainContent');
+      // ▼ 現在プルダウンで選ばれている値を一時記憶します
+      const prevSelectVal = storeSelect.value || '0';
+      // ▼ 全店舗で「買い物予定（planned: true）」になっている合計点数を数えます
+      const totalPlannedCount = items.filter(i => i.planned).length;
 
-      if (currentTab === "all") { // 【画面1】全体リスト一覧表が選択されている場合
-        const plannedItems = items.filter(item => item.planned); // 「買い物予定(planned: true)」の商品だけを抽出
-        if (plannedItems.length === 0) { // 予定商品が1つもない場合
-          container.innerHTML = '<div class="empty-msg">現在、買い物予定の商品はありません。<br>各店舗タブから「＋ 予定」を押すとここに集約されます。</div>'; // 案内メッセージ表示
-          return; // ここで描画終了
-        } // if終了
+      // ▼ 最上部の「全体リスト一覧表」ボタンの件数表示と選択状態（緑色強調）を更新します
+      allListBtn.textContent = `📋 全体リスト一覧表（${totalPlannedCount}点）`;
+      // ▼ 全体リスト選択中ならactiveクラスを付与し、店舗選択中なら外します
+      allListBtn.classList.toggle('active', currentTab === 'all');
 
-        plannedItems.forEach(item => { // 予定商品を1件ずつスリムな1行カードで描画
-          const row = document.createElement("div"); // 行コンテナ作成
-          row.className = "item-row planned"; // クリーム色強調スタイルを適用
+      // ▼ 10店舗タブのHTML文字列を初期化します
+      let tabsHtml = '';
+      // ▼ 下部プルダウン選択肢のHTML文字列を初期化します
+      let selectHtml = '';
+      // ▼ 10店舗分を順番にループしてタブとプルダウン選択肢を組み立てます
+      stores.forEach((storeName, idx) => {
+        // ▼ その店舗で現在買い物予定に入っている件数を数えます
+        const count = items.filter(i => i.storeIndex === idx && i.planned).length;
+        // ▼ 予定がある店舗だけ件数バッジ文字を作ります
+        const badge = count > 0 ? `(${count})` : '';
+        // ▼ 予定がある店舗に黄色枠クラスを付ける判定です
+        const hasClass = count > 0 ? 'has-items' : '';
+        // ▼ 5列×2段グリッドの各店舗ボタンHTMLを追加します
+        tabsHtml += `<button type="button" class="tab-btn ${hasClass} ${currentTab === idx ? 'active' : ''}" onclick="switchTab(${idx})">${escapeHtml(storeName)}${badge}</button>`;
+        // ▼ 下部プルダウンの選択肢HTMLを追加します
+        selectHtml += `<option value="${idx}">${escapeHtml(storeName)}</option>`;
+      // ▼ 10店舗ループを閉じます
+      });
+      // ▼ 生成した10店舗タブを画面に反映します
+      tabBar.innerHTML = tabsHtml;
+      // ▼ 生成したプルダウン選択肢を画面に反映します
+      storeSelect.innerHTML = selectHtml;
+      // ▼ プルダウン選択状態を復元します（個別店舗選択中ならその店舗を優先）
+      storeSelect.value = typeof currentTab === 'number' ? currentTab : prevSelectVal;
 
-          const info = document.createElement("div"); // 左側（商品名＋店舗バッジ）コンテナ作成
-          info.className = "item-info"; // 横並びスタイル適用
+      // ▼ 「全体リスト一覧表」が選択されている場合の描画処理です（店舗名は商品の【右側】へ配置）
+      if (currentTab === 'all') {
+        // ▼ 全店舗の買い物予定商品だけを抽出します
+        const plannedAll = items.filter(i => i.planned);
+        // ▼ 見出しHTMLを作成します
+        let html = `<div class="section-title"><span>📋 各店で購入する全体リスト一覧表</span><span>残り ${plannedAll.length} 点</span></div>`;
+        // ▼ 予定商品が0点の場合の案内表示です
+        if (plannedAll.length === 0) {
+          // ▼ 空メッセージHTMLを追加します
+          html += `<div class="empty-msg">現在、買い物予定の商品はありません。<br>上の店舗タブから買う商品にチェックを入れてください。</div>`;
+        // ▼ 予定商品がある場合のリスト表描画です
+        } else {
+          // ▼ 店舗番号順（店舗1→店舗10）に並べ替えます
+          plannedAll.sort((a, b) => a.storeIndex - b.storeIndex);
+          // ▼ リスト開始タグを追加します
+          html += `<ul>`;
+          // ▼ 予定商品を1件ずつ描画します（左：商品名 / 右：購入店舗バッジ / 右端：購入済ボタン）
+          plannedAll.forEach(item => {
+            // ▼ 登録されている店舗名を取得します
+            const sName = stores[item.storeIndex] || '不明';
+            // ▼ 商品名の【右側】に店舗バッジを並べたスリム行HTMLを追加します
+            html += `<li class="item-row planned-row"><div class="item-info"><span class="item-name">${escapeHtml(item.name)}</span><span class="store-badge">${escapeHtml(sName)}</span></div><div class="btn-group"><button type="button" class="buy-btn" onclick="completePurchase('${item.id}')">✔ 購入済</button></div></li>`;
+          // ▼ 予定商品ループを閉じます
+          });
+          // ▼ リスト終了タグを追加します
+          html += `</ul>`;
+        // ▼ if-else分岐を閉じます
+        }
+        // ▼ メインエリアに全体リストを描画します
+        main.innerHTML = html;
 
-          const nameSpan = document.createElement("span"); // 商品名表示用span作成
-          nameSpan.className = "all-list-name"; // 買い物中に見やすい特大文字クラスを適用（修正④）
-          nameSpan.textContent = item.name; // 商品名をセット
+      // ▼ 個別の店舗タブ（店舗1〜10）が選択されている場合の描画処理です
+      } else {
+        // ▼ 選択中の店舗番号を取得します
+        const storeIdx = currentTab;
+        // ▼ その店舗の全登録商品を抽出します（登録順＝定位置を保持）
+        const storeItems = items.filter(i => i.storeIndex === storeIdx);
+        // ▼ 【上側エリア】通常状態（未予定・購入完了で定位置に戻った商品）を抽出します
+        const normalItems = storeItems.filter(i => !i.planned);
+        // ▼ 【下側エリア】買い物予定にチェックされた商品を抽出します
+        const plannedItems = storeItems.filter(i => i.planned);
 
-          const badge = document.createElement("span"); // 購入予定店舗バッジ用span作成
-          badge.className = "store-badge"; // バッジスタイル適用
-          badge.textContent = stores[item.storeIndex] || "不明"; // 店舗名をセット
+        // ▼ 上側セクション（通常の定位置リスト）の見出しを作成します
+        let html = `<div class="section-title"><span>🏠 ${escapeHtml(stores[storeIdx])} の登録商品（定位置）</span><span>${normalItems.length} 件</span></div>`;
+        // ▼ 定位置の商品が0件の場合の表示です
+        if (normalItems.length === 0) {
+          // ▼ 空メッセージを追加します
+          html += `<div class="empty-msg">未予定の登録商品はありません（下の欄から商品名を追加できます）</div>`;
+        // ▼ 定位置の商品がある場合のリスト描画です
+        } else {
+          // ▼ リスト開始タグを追加します
+          html += `<ul>`;
+          // ▼ 定位置の商品を登録順のまま1件ずつ描画します
+          normalItems.forEach(item => {
+            // ▼ 商品名・「＋ 予定」ボタン・「✕」完全削除ボタンを並べます
+            html += `<li class="item-row"><div class="item-info"><span class="item-name">${escapeHtml(item.name)}</span></div><div class="btn-group"><button type="button" class="plan-btn" onclick="setPlanned('${item.id}')">＋ 予定</button><button type="button" class="del-btn" onclick="deleteItem('${item.id}')" title="台帳から削除">✕</button></div></li>`;
+          // ▼ 定位置商品ループを閉じます
+          });
+          // ▼ リスト終了タグを追加します
+          html += `</ul>`;
+        // ▼ 上側リスト分岐を閉じます
+        }
 
-          info.appendChild(nameSpan); // 商品名を左側領域に追加
-          info.appendChild(badge); // 店舗バッジを商品名の右横に配置
+        // ▼ 下側セクション（買い物予定チェックで下側へ移動した商品リスト）の見出しを作成します
+        html += `<div class="section-title planned-header"><span>🛒 今回の買い物予定（下側へ移動中）</span><span>${plannedItems.length} 件</span></div>`;
+        // ▼ 買い物予定の商品が0件の場合の表示です
+        if (plannedItems.length === 0) {
+          // ▼ 空メッセージを追加します
+          html += `<div class="empty-msg">上の「＋ 予定」を押すとここに移動し、全体リストにも表示されます。</div>`;
+        // ▼ 買い物予定の商品がある場合のリスト描画です
+        } else {
+          // ▼ リスト開始タグを追加します
+          html += `<ul>`;
+          // ▼ 下側へ移動した予定商品を1件ずつ描画します
+          plannedItems.forEach(item => {
+            // ▼ 強調表示行と「✔ 購入済（定位置へ戻す）」ボタンを並べます
+            html += `<li class="item-row planned-row"><div class="item-info"><span class="item-name">${escapeHtml(item.name)}</span></div><div class="btn-group"><button type="button" class="buy-btn" onclick="completePurchase('${item.id}')">✔ 購入済</button></div></li>`;
+          // ▼ 予定商品ループを閉じます
+          });
+          // ▼ リスト終了タグを追加します
+          html += `</ul>`;
+        // ▼ 下側リスト分岐を閉じます
+        }
+        // ▼ メインエリアに店舗別画面を描画します
+        main.innerHTML = html;
+      // ▼ 全体リストと個別店舗の分岐を閉じます
+      }
+    // ▼ render関数を閉じます
+    }
 
-          const doneBtn = document.createElement("button"); // 右端の「✔ 購入済」ボタン作成
-          doneBtn.className = "btn-done"; // 緑色ボタンスタイル適用
-          doneBtn.textContent = "✔ 購入済"; // ボタン文字設定
-          doneBtn.onclick = () => completeItem(item.id); // タップで購入完了（定位置復帰）を実行
+    // ▼ 店舗名編集モーダルを開く関数です
+    function openStoreModal() {
+      // ▼ 入力欄を並べるコンテナ要素を取得します
+      const list = document.getElementById('storeEditList');
+      // ▼ 10店舗分の入力欄HTMLを組み立てます
+      let html = '';
+      // ▼ 10店舗分をループします
+      stores.forEach((name, idx) => {
+        // ▼ 店舗番号ラベルと名前編集用テキストボックスを追加します
+        html += `<div class="store-edit-row"><span>店舗 ${idx + 1}</span><input type="text" id="storeNameInput_${idx}" value="${escapeHtml(name)}" placeholder="店舗名を入力"></div>`;
+      // ▼ ループを閉じます
+      });
+      // ▼ モーダル内にHTMLを挿入します
+      list.innerHTML = html;
+      // ▼ モーダルを表示状態にします
+      document.getElementById('storeModal').classList.add('open');
+    // ▼ openStoreModal関数を閉じます
+    }
 
-          row.appendChild(info); // 行の左側に商品情報を追加
-          row.appendChild(doneBtn); // 行の右端に購入済ボタンを追加
-          container.appendChild(row); // メイン領域に行を追加
-        }); // forEach終了
+    // ▼ 店舗名編集モーダルを閉じる関数です
+    function closeStoreModal() {
+      // ▼ openクラスを外してモーダルを非表示にします
+      document.getElementById('storeModal').classList.remove('open');
+    // ▼ closeStoreModal関数を閉じます
+    }
 
-      } else { // 【画面2】個別店舗リスト（店舗1〜店舗8）が選択されている場合
-        const storeIdx = Number(currentTab); // 選択中の店舗番号を取得
-        const storeItems = items.filter(item => item.storeIndex === storeIdx); // この店舗に登録された全商品を抽出
-        const normalItems = storeItems.filter(item => !item.planned); // 上側エリア用：未予定の通常商品
-        const plannedItems = storeItems.filter(item => item.planned); // 下側エリア用：今回の買い物予定商品
+    // ▼ 編集した10店舗の名前を保存する関数です
+    function saveStoreNames() {
+      // ▼ 10店舗分の入力欄を順番に読み取ります
+      for (let i = 0; i < 10; i++) {
+        // ▼ 入力された名前の前後空白を除去します
+        const val = document.getElementById(`storeNameInput_${i}`).value.trim();
+        // ▼ 空欄ならデフォルトの「店舗X」を設定します
+        stores[i] = val || `店舗${i + 1}`;
+      // ▼ forループを閉じます
+      }
+      // ▼ モーダルを閉じます
+      closeStoreModal();
+      // ▼ 新しい店舗名を保存して画面を更新します
+      saveAndRender();
+    // ▼ saveStoreNames関数を閉じます
+    }
 
-        const normalTitle = document.createElement("div"); // 上側エリア見出し作成
-        normalTitle.className = "section-title"; // 見出しスタイル適用
-        normalTitle.textContent = "■ 登録リスト（通常の定位置）"; // 見出しテキスト設定
-        container.appendChild(normalTitle); // メイン領域に追加
+    // ▼ 商品名や店舗名に含まれる特殊記号を安全に無害化（XSS対策）する関数です
+    function escapeHtml(str) {
+      // ▼ 5種類の特殊記号を安全なHTML文字に変換して返します
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    // ▼ escapeHtml関数を閉じます
+    }
 
-        if (normalItems.length === 0) { // 通常リストが空の場合
-          const emptyNormal = document.createElement("div"); // 空メッセージ要素作成
-          emptyNormal.className = "empty-msg"; // スタイル適用
-          emptyNormal.textContent = "未予定の商品はありません"; // メッセージ設定
-          container.appendChild(emptyNormal); // 追加
-        } else { // 通常商品がある場合
-          normalItems.forEach(item => { // 登録順に1行ずつ描画
-            const row = document.createElement("div"); // 行コンテナ作成
-            row.className = "item-row"; // 通常白背景スタイル
+    // ▼ キーボードのEnterキーでも商品登録できるようにイベントを設定します
+    document.getElementById('itemInput').addEventListener('keypress', (e) => {
+      // ▼ Enterキーが押されたらaddItemを実行します
+      if (e.key === 'Enter') addItem();
+    // ▼ keypressイベントを閉じます
+    });
 
-            const info = document.createElement("div"); // 左側領域作成
-            info.className = "item-info"; // スタイル適用
-            const nameSpan = document.createElement("span"); // 商品名要素作成
-            nameSpan.className = "item-name"; // 標準文字サイズ適用
-            nameSpan.textContent = item.name; // 商品名セット
-            info.appendChild(nameSpan); // 左側領域に追加
+    // ▼ PWAのオフライン動作（sw.js）をブラウザに登録します
+    if ('serviceWorker' in navigator) {
+      // ▼ ページ読み込み完了後にService Workerを登録します
+      window.addEventListener('load', () => {
+        // ▼ sw.jsファイルを登録します
+        navigator.serviceWorker.register('sw.js');
+      // ▼ loadイベントを閉じます
+      });
+    // ▼ serviceWorker対応チェックを閉じます
+    }
 
-            const btnGroup = document.createElement("div"); // 右側ボタン群コンテナ作成
-            btnGroup.className = "btn-group"; // 横並びスタイル
-
-            const planBtn = document.createElement("button"); // 「＋ 予定」ボタン作成
-            planBtn.className = "btn-plan"; // オレンジボタンスタイル
-            planBtn.textContent = "＋ 予定"; // ボタン文字
-            planBtn.onclick = () => planItem(item.id); // タップで下側エリア＆全体リストへ移動
-
-            const delBtn = document.createElement("button"); // 「✕」完全削除ボタン作成
-            delBtn.className = "btn-del"; // グレーボタンスタイル
-            delBtn.textContent = "✕"; // バツ印文字
-            delBtn.onclick = () => deleteItem(item.id); // タップで台帳から完全削除
-
-            btnGroup.appendChild(planBtn); // 予定ボタン追加
-            btnGroup.appendChild(delBtn); // 削除ボタン追加
-            row.appendChild(info); // 行に左側領域を追加
-            row.appendChild(btnGroup); // 行にボタン群を追加
-            container.appendChild(row); // メイン領域に追加
-          }); // forEach終了
-        } // if終了
-
-        const hr = document.createElement("hr"); // 上下エリアを分ける区切り線作成
-        hr.className = "divider"; // 破線スタイル適用
-        container.appendChild(hr); // メイン領域に追加
-
-        const planTitle = document.createElement("div"); // 下側エリア見出し作成
-        planTitle.className = "section-title"; // 見出しスタイル適用
-        planTitle.textContent = "■ 今回の買い物予定（全体リストと連動）"; // 見出しテキスト設定
-        container.appendChild(planTitle); // メイン領域に追加
-
-        if (plannedItems.length === 0) { // 予定商品が空の場合
-          const emptyPlan = document.createElement("div"); // 空メッセージ要素作成
-          emptyPlan.className = "empty-msg"; // スタイル適用
-          emptyPlan.textContent = "買い物予定に入っている商品はありません"; // メッセージ設定
-          container.appendChild(emptyPlan); // 追加
-        } else { // 予定商品がある場合
-          plannedItems.forEach(item => { // 予定商品をクリーム色カードで描画
-            const row = document.createElement("div"); // 行コンテナ作成
-            row.className = "item-row planned"; // クリーム色強調スタイル
-
-            const info = document.createElement("div"); // 左側領域作成
-            info.className = "item-info"; // スタイル適用
-            const nameSpan = document.createElement("span"); // 商品名要素作成
-            nameSpan.className = "item-name"; // 商品名スタイル
-            nameSpan.textContent = item.name; // 商品名セット
-            info.appendChild(nameSpan); // 左側領域に追加
-
-            const doneBtn = document.createElement("button"); // 「✔ 購入済」ボタン作成
-            doneBtn.className = "btn-done"; // 緑ボタンスタイル
-            doneBtn.textContent = "✔ 購入済"; // ボタン文字
-            doneBtn.onclick = () => completeItem(item.id); // タップで上側定位置へ自動復帰
-
-            row.appendChild(info); // 行に左側領域追加
-            row.appendChild(doneBtn); // 行に購入済ボタン追加
-            container.appendChild(row); // メイン領域に追加
-          }); // forEach終了
+    // ▼ アプリ起動時の初回画面描画を実行します
+    render();
+  // ▼ JavaScriptプログラムの記述を終了します
+  </script>
+<!-- ▼ 画面表示本体（body）を終了します -->
+</body>
+<!-- ▼ HTML文書全体の記述を終了します -->
+</html>
+<!-- ===== 以上で index.html のコード終了===== -->
